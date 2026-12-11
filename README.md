@@ -1,4 +1,32 @@
-# Outline builder · computational geometry in Java
+# Room Outline Validator
+
+A venue sends four corners for Birch. The imported drawing crosses itself. Which walls should the coordinator check with the venue?
+
+This Java example uses a fictional room from [Timbre](https://github.com/SimplyHarbans/timbre-studio). It names the affected walls and leaves the original file untouched. A valid outline cannot establish step-free access or capacity. A separate [calendar review](https://github.com/SimplyHarbans/room-conflict-checker) checks time conflicts for the same sample room.
+
+## Try the venue review
+
+A JDK is sufficient. Run from the repository root.
+
+```sh
+mkdir -p out
+javac -d out src/main/java/com/kadme/test/model/Point.java src/main/java/com/kadme/test/util/CheckIfIntersect.java src/main/java/com/kadme/test/util/RoomOutline.java src/main/java/com/kadme/test/util/VenueReview.java src/test/java/com/kadme/test/util/VenueReviewChecks.java
+java -cp out com.kadme.test.util.VenueReviewChecks
+java -cp out com.kadme.test.util.VenueReview examples/ordered.tsv
+java -cp out com.kadme.test.util.VenueReview examples/crossed.tsv
+```
+
+The [ordered example](examples/ordered.tsv) passes. The [crossed example](examples/crossed.tsv) names walls A to C and D to B. Confirm the intended order against the original drawing. Automatically reordering corners could produce a different room.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Simple boundary. Check venue facts separately. |
+| 1 | Review the geometry. The report names the first affected walls when available. |
+| 2 | Check the input file, header, coordinates or vertex labels. |
+
+Supply one UTF-8 tab-separated file per room. List corners in boundary order using the header in the samples. Room and vertex labels accept 1–64 ASCII letters, digits, underscores or hyphens. Each vertex label must be unique. An optional closing row can repeat the first label and coordinates. The importer accepts up to 128 corners and one plain decimal coordinate pair per row, with up to nine integer and six fractional digits per coordinate. Use a common coordinate system. The importer checks one ring without holes and reports exact intersections on the resulting double values. It applies no physical tolerance for survey errors.
+
+## Original desktop study
 
 Given a collection of line segments, what boundary best describes the area they occupy? This desktop exercise explores grouping by geometric relationships, ordering endpoints and stitching groups into a polygon.
 
