@@ -24,6 +24,11 @@ public class OutlineBuilderImpl implements OutlineBuilder {
 
     @Override
     public Polygon buildOutline(Set<Line> inputLines) {
+        // Grouping and drawing retain lists. Give each build its own worker.
+        return new OutlineBuilderImpl().buildOnce(inputLines);
+    }
+
+    private Polygon buildOnce(Set<Line> inputLines) {
 
         logger.info("Set<Line>  size is " + inputLines.size() + "\n" + inputLines);
 
