@@ -1,24 +1,16 @@
-# Room Outline Validator
+# Room outline validator · Java
 
-**Harbans Singh Grewal** · Technical Lead & Solutions Architect · [End-to-end Software Delivery Intelligence](https://simplyharbans.github.io/ai-engineering/#lifecycle) · [CV](https://simplyharbans.github.io/cv/)
+<a id="reject-ambiguous-venue-data-at-import"></a>
 
-**Input validation · Java**
+## Should an importer repair a room that crosses itself?
 
-I validate venue geometry before a room enters the scheduling workflow. When the input admits conflicting interpretations, the importer reports the offending walls and preserves the source.
+The venue has supplied four corners for Birch. Connecting them in order produces intersecting walls. Automatically sorting the points might produce a neat polygon with the wrong footprint.
 
-[Run Studio](https://simplyharbans.github.io/workspace/#/demo) · [Spring AI traces and private launch](https://simplyharbans.github.io/studio-ai/) · [Architecture](https://simplyharbans.github.io/timbre/) · [All components](https://simplyharbans.github.io/#projects) · [Port Call](https://simplyharbans.github.io/port-call/) · [Engineering blog](https://simplyharbans.github.io/blog/)
+[Read the validator](src/main/java/com/kadme/test/util/RoomOutline.java) · [Inspect the geometry tests](src/test/java/com/kadme/test/util/RoomOutlineChecks.java) · [See the crossed input](examples/crossed.tsv)
 
-## Reject ambiguous venue data at import
+I return the conflicting walls and preserve the original data. The venue owns the correction. Scheduling is a separate decision that can use a valid room record.
 
-Compare the [ordered](examples/ordered.tsv) and [crossed](examples/crossed.tsv) inputs. Check the conflicting walls and confirm the source stays unchanged. The tool cannot infer which order the venue intended.
-
-The [schedule checker](https://github.com/SimplyHarbans/room-conflict-checker) answers a separate question about overlap. The two exercises share a fictional room, with no runtime dependency.
-
----
-
-A venue sends four corners for Birch. The imported drawing crosses itself. Which walls should the coordinator check with the venue?
-
-This Java example uses a fictional room from [Timbre](https://github.com/SimplyHarbans/timbre-studio). It names the affected walls and leaves the original file untouched. A valid outline cannot establish step-free access or capacity. A separate [calendar review](https://github.com/SimplyHarbans/room-conflict-checker) checks time conflicts for the same sample room.
+[Compare the ordered input](examples/ordered.tsv) · [Check the schedule](https://github.com/SimplyHarbans/room-conflict-checker)
 
 ## Try the venue review
 
@@ -85,3 +77,7 @@ The original desktop project targets Java 8. Maven runs the JUnit tests with `mv
 At extremely small scales a determinant can underflow to zero, causing disjoint parallel segments to look collinear. The intersection check trades speed for exact arithmetic on the finite double coordinates it receives. It cannot restore precision lost before those coordinates reached the predicate.
 
 The original objective was a minimum-area polygon. The outline builder uses a heuristic. Global optimality, containment for arbitrary inputs and robustness of the separate intersection-point calculation remain open questions.
+
+---
+
+[Harbans Singh Grewal](https://github.com/SimplyHarbans) · [Software Delivery Intelligence](https://simplyharbans.github.io/ai-engineering/#walkthrough) · [Studio architecture](https://simplyharbans.github.io/timbre/) · [All components](https://simplyharbans.github.io/#projects) · [Engineering blog](https://simplyharbans.github.io/blog/) · [CV](https://simplyharbans.github.io/cv/)
