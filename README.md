@@ -1,5 +1,17 @@
 # Room Outline Validator
 
+[Run Studio](https://simplyharbans.github.io/workspace/#/demo) · [Architecture](https://simplyharbans.github.io/timbre/) · [All components](https://simplyharbans.github.io/#projects) · [Port Call](https://simplyharbans.github.io/port-call/) · [Engineering blog](https://simplyharbans.github.io/blog/)
+
+**Input validation · Java**
+
+## Reject ambiguous venue data at import
+
+Compare the [ordered](examples/ordered.tsv) and [crossed](examples/crossed.tsv) inputs. Check the conflicting walls and confirm the source stays unchanged. The tool cannot infer which order the venue intended.
+
+The [schedule checker](https://github.com/SimplyHarbans/room-conflict-checker) answers a separate question about overlap. The two exercises share a fictional room, with no runtime dependency.
+
+---
+
 A venue sends four corners for Birch. The imported drawing crosses itself. Which walls should the coordinator check with the venue?
 
 This Java example uses a fictional room from [Timbre](https://github.com/SimplyHarbans/timbre-studio). It names the affected walls and leaves the original file untouched. A valid outline cannot establish step-free access or capacity. A separate [calendar review](https://github.com/SimplyHarbans/room-conflict-checker) checks time conflicts for the same sample room.
