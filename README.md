@@ -1,5 +1,7 @@
 # Room outline validator · Java
 
+[Portfolio in one minute](https://simplyharbans.github.io/#overview) · [How a counterexample exposes a faulty rule](https://simplyharbans.github.io/blog/one-good-run/)
+
 <a id="reject-ambiguous-venue-data-at-import"></a>
 
 ## Should an importer repair a room that crosses itself?
