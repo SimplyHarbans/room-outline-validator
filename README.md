@@ -1,85 +1,59 @@
 # Room outline validator · Java
 
-[Portfolio in one minute](https://simplyharbans.github.io/#overview) · [How a counterexample exposes a faulty rule](https://simplyharbans.github.io/blog/one-good-run/)
-
 <a id="reject-ambiguous-venue-data-at-import"></a>
 
 ## Should an importer repair a room that crosses itself?
 
-The venue has supplied four corners for Birch. Connecting them in order produces intersecting walls. Automatically sorting the points might produce a neat polygon with the wrong footprint.
+The two Birch files contain exactly the same four labelled corners. Connecting A–B–C–D gives a rectangle. Connecting A–C–D–B crosses two walls. A coordinator needs to know which walls to check against the drawing. Sorting the points automatically would hide the discrepancy.
 
-[Read the validator](src/main/java/com/kadme/test/util/RoomOutline.java) · [Inspect the geometry tests](src/test/java/com/kadme/test/util/RoomOutlineChecks.java) · [See the crossed input](examples/crossed.tsv)
+[Compare the ordered file](examples/ordered.tsv) · [Inspect the crossed file](examples/crossed.tsv) · [Read the importer](src/main/java/com/kadme/test/util/VenueReview.java)
 
-I return the conflicting walls and preserve the original data. The venue owns the correction. Scheduling is a separate decision that can use a valid room record.
-
-[Compare the ordered input](examples/ordered.tsv) · [Check the schedule](https://github.com/SimplyHarbans/room-conflict-checker)
+This standalone Java study checks one room boundary. Capacity and step-free access still need venue records. The [Studio booking demo](https://simplyharbans.github.io/workspace/#/demo) illustrates how room requirements affect an offer. [Explore all demos](https://simplyharbans.github.io/#demos).
 
 ## Try the venue review
 
-A JDK is sufficient. Run from the repository root.
+A JDK is sufficient. Run the three headless checks from the repository root in a POSIX shell.
 
 ```sh
 mkdir -p out
-javac -d out src/main/java/com/kadme/test/model/Point.java src/main/java/com/kadme/test/util/CheckIfIntersect.java src/main/java/com/kadme/test/util/RoomOutline.java src/main/java/com/kadme/test/util/VenueReview.java src/test/java/com/kadme/test/util/VenueReviewChecks.java
+main=src/main/java/com/kadme/test
+tests=src/test/java/com/kadme/test/util
+javac -d out "$main/model/Point.java" "$main/util/CheckIfIntersect.java" "$main/util/RoomOutline.java" "$main/util/VenueReview.java" "$tests/SegmentChecks.java" "$tests/RoomOutlineChecks.java" "$tests/VenueReviewChecks.java"
 java -cp out com.kadme.test.util.VenueReviewChecks
+java -cp out com.kadme.test.util.SegmentChecks
+java -cp out com.kadme.test.util.RoomOutlineChecks
 java -cp out com.kadme.test.util.VenueReview examples/ordered.tsv
 java -cp out com.kadme.test.util.VenueReview examples/crossed.tsv
 ```
 
-The [ordered example](examples/ordered.tsv) passes. The [crossed example](examples/crossed.tsv) names walls A to C and D to B. Confirm the intended order against the original drawing. Automatically reordering corners could produce a different room.
-
-| Exit | Meaning |
+| Exit | What the coordinator sees |
 | --- | --- |
-| 0 | Simple boundary. Check venue facts separately. |
-| 1 | Review the geometry. The report names the first affected walls when available. |
-| 2 | Check the input file, header, coordinates or vertex labels. |
+| 0 | The ordered example has a simple boundary with four walls. |
+| 1 | The crossed example flags A to C and D to B. This is the expected final result. |
+| 2 | Input error. Check the header, labels and coordinates before reviewing the geometry. |
 
-Supply one UTF-8 tab-separated file per room. List corners in boundary order using the header in the samples. Room and vertex labels accept 1–64 ASCII letters, digits, underscores or hyphens. Each vertex label must be unique. An optional closing row can repeat the first label and coordinates. The importer accepts up to 128 corners and one plain decimal coordinate pair per row, with up to nine integer and six fractional digits per coordinate. Use a common coordinate system. The importer checks one ring without holes and reports exact intersections on the resulting double values. It applies no physical tolerance for survey errors.
-
-## Original desktop study
-
-Given a collection of line segments, what boundary best describes the area they occupy? This desktop exercise explores grouping by geometric relationships, ordering endpoints and stitching groups into a polygon.
-
-![Original outline example](src/main/resources/images/Example%201.JPG)
+Supply a UTF-8 TSV file for one room with up to 128 corners in boundary order. Use unique vertex labels. The optional closing row must repeat the first vertex and coordinates. Room and vertex labels accept 1–64 ASCII letters, digits, underscores or hyphens. Each coordinate allows up to nine integer and six fractional digits.
 
 ## Can this boundary be drawn as a single room?
 
-When a floor plan is imported, two crossed walls can turn a rectangle into a bow tie. The [room check](src/main/java/com/kadme/test/util/RoomOutline.java) reports the problem before the drawing is used. Supply the vertices in boundary order. The first vertex can be repeated once to close the ring.
+[RoomOutline](src/main/java/com/kadme/test/util/RoomOutline.java) accepts a straight wall with an extra corner, but flags a wall that doubles back. Non-neighbouring edges must stay disjoint even at their endpoints. Checking pairs of walls takes O(n²) time for a single ring without holes.
 
-```java
-RoomOutline.Verdict result = RoomOutline.check(
-    new Point(0, 0), new Point(3, 2), new Point(0, 2), new Point(3, 0));
-// SELF_INTERSECTION
-```
-
-Adjacent edges may meet at one corner. Moving straight ahead along a wall is valid, while doubling back overlaps the previous edge. All other edge pairs must be disjoint, including their endpoints. The checker uses the original closed-segment predicate in both passes and needs O(n²) time for n vertices. It inspects one ordered ring without holes. A valid outline alone says nothing about dimensions, occupancy limits or accessibility.
-
-The [fixtures](src/test/java/com/kadme/test/util/RoomOutlineChecks.java) include a concave room, a corner touching another wall, a crossed boundary and overlapping edges. The same shapes run at three coordinate scales in both directions and with every starting corner.
-
-## Explore the code
-
-- [Outline construction](src/main/java/com/kadme/test/service/impl/OutlineBuilderImpl.java) groups and orders lines. Every invocation starts with fresh working lists so a later build cannot append to an earlier polygon.
-- [Closed-segment intersection](src/main/java/com/kadme/test/util/CheckIfIntersect.java) treats shared endpoints, overlapping segments and zero-length segments explicitly.
-- [Regression cases](src/test/java/com/kadme/test/util/SegmentChecks.java) exercise seven configurations at three scales, reversing each segment and swapping the pair.
+The [intersection check](src/main/java/com/kadme/test/util/CheckIfIntersect.java) spends extra computation on exact arithmetic over the supplied double values. This avoids underflow in the orientation test. It cannot recover precision already lost during input or compensate for survey error.
 
 ## Run the geometry checks
 
-The headless checks need only a JDK. Run these commands from the repository root.
+The commands above cover [15 import checks](src/test/java/com/kadme/test/util/VenueReviewChecks.java), [192 ring variants and nine input checks](src/test/java/com/kadme/test/util/RoomOutlineChecks.java) and [segment tests](src/test/java/com/kadme/test/util/SegmentChecks.java). The ring tests vary the starting corner, direction and scale of each drawing.
 
-```sh
-javac -d out src/main/java/com/kadme/test/model/Point.java src/main/java/com/kadme/test/util/CheckIfIntersect.java src/main/java/com/kadme/test/util/RoomOutline.java src/test/java/com/kadme/test/util/SegmentChecks.java src/test/java/com/kadme/test/util/RoomOutlineChecks.java
-java -cp out com.kadme.test.util.SegmentChecks
-java -cp out com.kadme.test.util.RoomOutlineChecks
-```
+## Original desktop study
 
-The original desktop project targets Java 8. Maven runs the JUnit tests with `mvn test`. Drawing examples require a graphical environment. [Example two](src/main/resources/images/Example%202.JPG) · [Example three](src/main/resources/images/Example%203.JPG) · [Original sketch](src/main/resources/images/firstLineOfThoughts.jpg).
+The [desktop builder](src/main/java/com/kadme/test/service/impl/OutlineBuilderImpl.java) explores a separate problem. It groups unordered segments into a candidate polygon. Its heuristic offers no guarantee of minimum area or containment for arbitrary inputs. The original Java 8 drawing examples require a graphical environment.
 
-## What the example can establish
+![Original outline example](src/main/resources/images/Example%201.JPG)
 
-At extremely small scales a determinant can underflow to zero, causing disjoint parallel segments to look collinear. The intersection check trades speed for exact arithmetic on the finite double coordinates it receives. It cannot restore precision lost before those coordinates reached the predicate.
-
-The original objective was a minimum-area polygon. The outline builder uses a heuristic. Global optimality, containment for arbitrary inputs and robustness of the separate intersection-point calculation remain open questions.
+[Second example](src/main/resources/images/Example%202.JPG) · [Third example](src/main/resources/images/Example%203.JPG) · [Original sketch](src/main/resources/images/firstLineOfThoughts.jpg) · [Check a room schedule](https://github.com/SimplyHarbans/room-conflict-checker)
 
 ---
+
+[Portfolio in one minute](https://simplyharbans.github.io/#overview) · [How a counterexample exposes a faulty rule](https://simplyharbans.github.io/blog/one-good-run/)
 
 [Harbans Singh Grewal](https://github.com/SimplyHarbans) · [Software Delivery Intelligence](https://simplyharbans.github.io/ai-engineering/#walkthrough) · [Studio architecture](https://simplyharbans.github.io/timbre/) · [All components](https://simplyharbans.github.io/#projects) · [Engineering blog](https://simplyharbans.github.io/blog/) · [CV](https://simplyharbans.github.io/cv/)
